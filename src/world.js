@@ -13,9 +13,14 @@ export function createWorld(scene) {
   const rand = rng(),
     buildings = [],
     dummy = new T.Object3D();
-  scene.background = new T.Color("#050b19");
+  // 1989 Gotham: oppressive, near-black sky with a sickly industrial haze.
+  // Anton Furst's palette — deep charcoal, oxidised copper, sodium-vamber.
+  scene.background = new T.Color("#030508");
   installHeightFog();
-  scene.fog = new T.FogExp2("#101d30", 0.0019);
+  scene.fog = new T.FogExp2("#0a0f08", 0.0019);
+  // 1989 Gotham sky: Anton Furst's palette — sickly green-brown smog near
+  // the horizon, near-black above, with a low cold moon. No stars visible
+  // through the industrial haze; the sky is a ceiling, not a void.
   const sky = new T.Mesh(
     new T.SphereGeometry(3300, 32, 20),
     new T.ShaderMaterial({
@@ -24,17 +29,36 @@ export function createWorld(scene) {
       uniforms: { time: { value: 0 } },
       vertexShader:
         "varying vec3 vPos; void main(){vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
-      fragmentShader: `varying vec3 vPos; uniform float time; float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);} float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);} void main(){vec3 d=normalize(vPos);float h=max(d.y,0.);vec2 uv=d.xz/(max(d.y,.08))*1.4+vec2(time*.002,0);float n=noise(uv)*.5+noise(uv*2.)*.25+noise(uv*4.)*.125;vec3 col=mix(vec3(.055,.09,.15),vec3(.009,.018,.045),pow(h,.45));col+=vec3(.045,.06,.085)*smoothstep(.38,.72,n)*smoothstep(.01,.25,h);gl_FragColor=vec4(col,1.);}`,
+      fragmentShader: `varying vec3 vPos; uniform float time;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+vec2(1,1)),f.x),f.y);}
+void main(){
+  vec3 d=normalize(vPos);
+  float h=max(d.y,0.);
+  vec2 uv=d.xz/(max(d.y,.08))*1.4+vec2(time*.001,0);
+  float n=noise(uv)*.5+noise(uv*2.)*.25+noise(uv*4.)*.125;
+  // 1989 palette: near-black zenith, sickly green-brown horizon smog
+  vec3 zenith=vec3(.012,.014,.018);
+  vec3 horizon=vec3(.06,.055,.035);
+  vec3 col=mix(horizon,zenith,pow(h,.35));
+  // Industrial cloud layer — subtle, moving, oppressive
+  col+=vec3(.025,.022,.012)*smoothstep(.3,.65,n)*smoothstep(.01,.18,h);
+  // Warm glow near the ground (city light pollution through smog)
+  col+=vec3(.08,.055,.02)*exp(-h*6.)*smoothstep(.2,.6,n);
+  gl_FragColor=vec4(col,1.);
+}`,
     }),
   );
   scene.add(sky);
-  // Less flat sky fill, a low cold moon so tops and leading edges catch a
-  // rim, and a warm bounce from the streets below.
-  scene.add(new T.HemisphereLight(0x8fb0d8, 0x0d1420, 1.1));
-  const moonlight = new T.DirectionalLight(0xbcd6ff, 1.9);
+  // 1989 Gotham lighting: cold blue moonlight from above, sickly green
+  // hemisphere fill (industrial smog), and warm sodium-vapor bounce from
+  // the streets — the exact triad of Anton Furst's palette.
+  scene.add(new T.HemisphereLight(0x4a5a3a, 0x0a0f08, 0.8));
+  const moonlight = new T.DirectionalLight(0x8899bb, 1.6);
   moonlight.position.set(-520, 360, -700);
   scene.add(moonlight);
-  const fill = new T.DirectionalLight(0xe0955a, 0.55);
+  // Sodium-vapor street glow from below — the amber that defines the 1989 look.
+  const fill = new T.DirectionalLight(0xd4883a, 0.45);
   fill.position.set(120, -300, 90);
   scene.add(fill);
   const texCanvas = document.createElement("canvas");
@@ -51,12 +75,15 @@ export function createWorld(scene) {
   const facade = new T.CanvasTexture(texCanvas);
   facade.colorSpace = T.SRGBColorSpace;
   facade.anisotropy = 4;
+  // 1989 Gotham building material: dark charcoal stone with warm window glow.
+  // The emissive is driven by the window shader; the base is near-black stone
+  // with a hint of oxidised copper (the Furst palette).
   const mat = new T.MeshStandardMaterial({
-    color: 0x66748a,
+    color: 0x1a1e24,
     emissive: 0xffffff,
     emissiveIntensity: 0.65,
-    roughness: 0.85,
-    metalness: 0.15,
+    roughness: 0.92,
+    metalness: 0.08,
   });
   installWindowShader(mat);
   for (let x = -33; x <= 33; x++)
@@ -90,7 +117,7 @@ export function createWorld(scene) {
     blocks = new T.InstancedMesh(geo, mat, buildings.length),
     roofs = new T.InstancedMesh(
       geo,
-      new T.MeshStandardMaterial({ color: 0x9baabd, roughness: 0.95 }),
+      new T.MeshStandardMaterial({ color: 0x1c2228, roughness: 0.95, metalness: 0.1 }),
       buildings.length,
     ),
     tops = new T.InstancedMesh(geo, mat, buildings.length);
@@ -104,12 +131,12 @@ export function createWorld(scene) {
       i,
       new T.Color(
         district === "OLD GOTHAM"
-          ? 0xb49d88
+          ? 0x2a2520  // warm dark stone (cathedral district)
           : district === "TRICORNER DOCKS"
-            ? 0x839796
+            ? 0x1e2428  // industrial dark steel
             : district === "THE NARROWS"
-              ? 0x9e8b99
-              : 0xa7bed5,
+              ? 0x25202a  // dark brick with purple undertone
+              : 0x202530  // Midtown: cold dark stone
       ),
     );
     dummy.position.y = b.h + 0.6;
@@ -144,7 +171,7 @@ export function createWorld(scene) {
     upper = new T.InstancedMesh(geo, mat, setbacks.length),
     caps = new T.InstancedMesh(
       new T.ConeGeometry(0.5, 1, 4, 1).rotateY(Math.PI / 4),
-      new T.MeshStandardMaterial({ color: 0x6d7d93, roughness: 0.82, metalness: 0.2 }),
+      new T.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.82, metalness: 0.3 }),
       decos.length,
     );
   setbacks.forEach((b, i) => {
@@ -165,12 +192,12 @@ export function createWorld(scene) {
   const tankBuildings = buildings.filter((b) => b.family !== "deco" && b.seed2 > 0.45),
     tanks = new T.InstancedMesh(
       new T.CylinderGeometry(0.5, 0.5, 1, 8),
-      new T.MeshStandardMaterial({ color: 0x2c333d, roughness: 0.7, metalness: 0.5 }),
+      new T.MeshStandardMaterial({ color: 0x14181c, roughness: 0.7, metalness: 0.5 }),
       tankBuildings.length,
     ),
     vents = new T.InstancedMesh(
       geo,
-      new T.MeshStandardMaterial({ color: 0x3a4250, roughness: 0.8, metalness: 0.4 }),
+      new T.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.8, metalness: 0.4 }),
       buildings.length * 2,
     );
   tankBuildings.forEach((b, i) => {
@@ -256,18 +283,18 @@ export function createWorld(scene) {
   const ground = new T.Mesh(
     new T.PlaneGeometry(8000, 8000),
     new T.MeshStandardMaterial({
-      color: 0x182333,
-      metalness: 0.5,
-      roughness: 0.4,
+      color: 0x0a0c0e,
+      metalness: 0.6,
+      roughness: 0.35,
     }),
   );
   ground.rotation.x = -Math.PI / 2;
   ground.position.y = -1;
   scene.add(ground);
   const streetMat = new T.MeshBasicMaterial({
-      color: 0x91b9c9,
+      color: 0xd4a050,
       transparent: true,
-      opacity: 0.18,
+      opacity: 0.12,
     }),
     roads = new T.InstancedMesh(new T.PlaneGeometry(2, 6600), streetMat, 134);
   let ri = 0;
@@ -285,10 +312,11 @@ export function createWorld(scene) {
 
   const tower = new T.Group();
   tower.position.set(-270, 0, -380);
+  // 1989 Wayne Tower: dark art deco limestone, warm from within
   const stone = new T.MeshStandardMaterial({
-    color: 0x253448,
-    metalness: 0.25,
-    roughness: 0.7,
+    color: 0x1a1e24,
+    metalness: 0.15,
+    roughness: 0.85,
     map: facade,
     emissiveMap: facade,
     emissive: 0x72889e,
@@ -310,7 +338,7 @@ export function createWorld(scene) {
   signCanvas.width = 512;
   signCanvas.height = 128;
   const sc = signCanvas.getContext("2d");
-  sc.fillStyle = "#b5c7d1";
+  sc.fillStyle = "#d4a050";
   sc.font = "500 50px serif";
   sc.textAlign = "center";
   sc.fillText("WAYNE", 256, 60);
@@ -331,12 +359,19 @@ export function createWorld(scene) {
   moonCanvas.width = 512;
   moonCanvas.height = 512;
   const mc = moonCanvas.getContext("2d");
-  mc.fillStyle = "#d9e3de";
+  // 1989 Batman moon: huge, low, warm yellow-white with craters and atmosphere
+  const moonGrad = mc.createRadialGradient(256, 256, 0, 256, 256, 249);
+  moonGrad.addColorStop(0, "#f5e6c8");
+  moonGrad.addColorStop(0.3, "#e8d4a8");
+  moonGrad.addColorStop(0.7, "#d4b888");
+  moonGrad.addColorStop(1, "#b89868");
+  mc.fillStyle = moonGrad;
   mc.beginPath();
   mc.arc(256, 256, 249, 0, Math.PI * 2);
   mc.fill();
   mc.save();
   mc.clip();
+  // Craters — the 1989 moon has visible texture
   for (let i = 0; i < 900; i++) {
     const x = rand() * 512,
       y = rand() * 512,
@@ -352,26 +387,28 @@ export function createWorld(scene) {
     new T.SpriteMaterial({
       map: new T.CanvasTexture(moonCanvas),
       fog: false,
-      color: 0xdae8f1,
+      color: 0xf5e0b8,
     }),
   );
-  moon.scale.set(460, 460, 1);
+  moon.scale.set(520, 520, 1);
   moon.position.set(500, 650, -1900);
   scene.add(moon);
+  // 1989 Gotham: industrial smog means almost no stars — just a few faint
+  // pinpricks visible through the haze, not a clear-sky starfield.
   const starsGeo = new T.BufferGeometry(),
     stars = [];
-  for (let i = 0; i < 1300; i++) {
-    stars.push((rand() - 0.5) * 6000, 450 + rand() * 2200, (rand() - 0.5) * 6000);
+  for (let i = 0; i < 80; i++) {
+    stars.push((rand() - 0.5) * 6000, 600 + rand() * 1800, (rand() - 0.5) * 6000);
   }
   starsGeo.setAttribute("position", new T.Float32BufferAttribute(stars, 3));
   scene.add(
     new T.Points(
       starsGeo,
       new T.PointsMaterial({
-        color: 0xc5dbe7,
-        size: 2.2,
+        color: 0x8899aa,
+        size: 1.5,
         transparent: true,
-        opacity: 0.65,
+        opacity: 0.25,
         fog: false,
       }),
     ),
@@ -399,10 +436,10 @@ export function createWorld(scene) {
     snowGeo,
     new T.PointsMaterial({
       map: flakeTex,
-      color: 0xd9ecff,
+      color: 0xb8c4d0,
       size: 1.5,
       transparent: true,
-      opacity: 0.8,
+      opacity: 0.7,
       depthWrite: false,
     }),
   );

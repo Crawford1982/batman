@@ -119,8 +119,7 @@ const keys = {},
   mouse = { x: 0, y: 0, active: false, fire: false },
   touch = { x: 0, y: 0, fire: false, boost: false, up: false, down: false },
   enemies = [],
-  shots = [],
-  particles = [];
+  shots = [];
 let aircraft = null,
   removedNodes = [];
 function notice(text, duration = 4) {
@@ -222,6 +221,95 @@ const flame = new T.Mesh(new T.ConeGeometry(0.55, 4, 12), flameMat);
 flame.rotation.x = Math.PI / 2;
 flame.position.set(0, -0.15, 6);
 player.add(flame);
+
+// Pooled particle system: a single Points object with a ring buffer,
+// replacing the per-explosion Mesh+Material allocation that caused
+// GC spikes and 30× draw calls per burst.
+const MAX_PARTICLES = 600;
+const particlePositions = new Float32Array(MAX_PARTICLES * 3);
+const particleSizes = new Float32Array(MAX_PARTICLES);
+const particleOpacities = new Float32Array(MAX_PARTICLES);
+const particleColors = new Float32Array(MAX_PARTICLES * 3);
+const particlePool = []; // { x, y, z, vx, vy, vz, life, maxLife, r, g, b, size }
+let particleWriteIdx = 0;
+
+const particleCanvas = document.createElement("canvas");
+particleCanvas.width = 32;
+particleCanvas.height = 32;
+const pc = particleCanvas.getContext("2d");
+const pg = pc.createRadialGradient(16, 16, 0, 16, 16, 16);
+pg.addColorStop(0, "#ffffff");
+pg.addColorStop(0.4, "#ffffffcc");
+pg.addColorStop(1, "#ffffff00");
+pc.fillStyle = pg;
+pc.fillRect(0, 0, 32, 32);
+const particleTex = new T.CanvasTexture(particleCanvas);
+
+const particleGeo = new T.BufferGeometry();
+particleGeo.setAttribute("position", new T.BufferAttribute(particlePositions, 3));
+particleGeo.setAttribute("size", new T.BufferAttribute(particleSizes, 1));
+particleGeo.setAttribute("opacity", new T.BufferAttribute(particleOpacities, 1));
+particleGeo.setAttribute("color", new T.BufferAttribute(particleColors, 3));
+
+const particleShaderMat = new T.ShaderMaterial({
+  transparent: true,
+  depthWrite: false,
+  uniforms: { tex: { value: particleTex } },
+  vertexShader: `
+    attribute float size;
+    attribute float opacity;
+    attribute vec3 color;
+    varying float vOpacity;
+    varying vec3 vColor;
+    void main() {
+      vOpacity = opacity;
+      vColor = color;
+      vec4 mv = modelViewMatrix * vec4(position, 1.0);
+      gl_PointSize = size * (200.0 / -mv.z);
+      gl_Position = projectionMatrix * mv;
+    }
+  `,
+  fragmentShader: `
+    uniform sampler2D tex;
+    varying float vOpacity;
+    varying vec3 vColor;
+    void main() {
+      vec4 t = texture2D(tex, gl_PointCoord);
+      gl_FragColor = vec4(vColor, t.a * vOpacity);
+    }
+  `,
+});
+
+const particlePoints = new T.Points(particleGeo, particleShaderMat);
+particlePoints.frustumCulled = false;
+scene.add(particlePoints);
+
+function spawnParticle(x, y, z, vx, vy, vz, life, r, g, b, size) {
+  if (particlePool.length >= MAX_PARTICLES) {
+    // Recycle oldest
+    particlePool.shift();
+  }
+  particlePool.push({ x, y, z, vx, vy, vz, life, maxLife: life, r, g, b, size });
+}
+
+function burst(pos, color = 0xffac58) {
+  audio.explosion();
+  const count = low ? 14 : 30;
+  const cr = ((color >> 16) & 0xff) / 255;
+  const cg = ((color >> 8) & 0xff) / 255;
+  const cb = (color & 0xff) / 255;
+  for (let i = 0; i < count; i++) {
+    spawnParticle(
+      pos.x, pos.y, pos.z,
+      (Math.random() - 0.5) * 65,
+      (Math.random() - 0.5) * 65,
+      (Math.random() - 0.5) * 65,
+      0.6 + Math.random() * 0.7,
+      cr, cg, cb,
+      1 + Math.random() * 2,
+    );
+  }
+}
 function spawn() {
   const e = createEnemy();
   const dir = flight.forward.clone();
@@ -275,27 +363,6 @@ function shoot(missile = false) {
     });
   }
 }
-function burst(pos, color = 0xffac58) {
-  audio.explosion();
-  for (let i = 0; i < (low ? 14 : 30); i++) {
-    const m = new T.Mesh(
-      shotGeo,
-      new T.MeshBasicMaterial({ color, transparent: true, opacity: 1 }),
-    );
-    m.position.copy(pos);
-    m.scale.setScalar(1 + Math.random() * 2);
-    scene.add(m);
-    particles.push({
-      mesh: m,
-      v: new T.Vector3(
-        Math.random() - 0.5,
-        Math.random() - 0.5,
-        Math.random() - 0.5,
-      ).multiplyScalar(65),
-      life: 0.6 + Math.random() * 0.7,
-    });
-  }
-}
 function remove(arr, i) {
   scene.remove(arr[i].mesh);
   arr.splice(i, 1);
@@ -318,7 +385,7 @@ function start() {
   roof.hide();
   $("next-level").hidden = true;
   if (!ready) return;
-  for (const arr of [enemies, shots, particles]) while (arr.length) remove(arr, 0);
+  for (const arr of [enemies, shots]) while (arr.length) remove(arr, 0);
   flight.reset();
   mission.reset();
   for (const r of world.rings) r.visible = true;
@@ -614,7 +681,7 @@ function beginGround() {
   cave.hide();
   roof.hide();
   player.visible = false;
-  for (const a of [enemies, shots, particles]) while (a.length) remove(a, 0);
+  for (const a of [enemies, shots]) while (a.length) remove(a, 0);
   for (const r of mission.relays) r.mesh.visible = false;
   for (const r of world.rings) r.visible = false;
   $("menu").hidden = true;
@@ -630,7 +697,7 @@ function beginCave() {
   ground.hide();
   roof.hide();
   player.visible = false;
-  for (const a of [enemies, shots, particles]) while (a.length) remove(a, 0);
+  for (const a of [enemies, shots]) while (a.length) remove(a, 0);
   $("menu").hidden = true;
   $("hud").hidden = true;
   $("briefing").hidden = true;
@@ -652,7 +719,7 @@ function beginRoof() {
   ground.hide();
   cave.hide();
   player.visible = false;
-  for (const a of [enemies, shots, particles]) while (a.length) remove(a, 0);
+  for (const a of [enemies, shots]) while (a.length) remove(a, 0);
   for (const r of mission.relays) r.mesh.visible = false;
   for (const r of world.rings) r.visible = false;
   $("menu").hidden = true;
@@ -677,7 +744,7 @@ const handover = new ChapterHandover({
     mouse.fire = false;
     mouse.steering = false;
     player.visible = false;
-    for (const a of [enemies, shots, particles]) while (a.length) remove(a, 0);
+    for (const a of [enemies, shots]) while (a.length) remove(a, 0);
     for (const r of mission.relays) r.mesh.visible = false;
     for (const r of world.rings) r.visible = false;
     ground.car.reset();
@@ -929,17 +996,38 @@ function update(dt, wallDt = dt) {
   if (mode === "play" || mode === "menu" || mode === "briefing") {
     world.update(dt, player.position, t);
     grade.uniforms.time.value = t;
-    for (let i = particles.length - 1; i >= 0; i--) {
-      const p = particles[i];
-      p.life -= dt;
-      p.mesh.position.addScaledVector(p.v, dt);
-      p.mesh.material.opacity = Math.max(0, p.life);
-      p.mesh.scale.multiplyScalar(1 + dt);
-      if (p.life <= 0) {
-        p.mesh.material.dispose();
-        remove(particles, i);
+    // Update pooled particles into the buffer attributes
+    for (let i = 0; i < MAX_PARTICLES; i++) {
+      if (i < particlePool.length) {
+        const p = particlePool[i];
+        p.life -= dt;
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.z += p.vz * dt;
+        p.vx *= 0.97;
+        p.vy *= 0.97;
+        p.vz *= 0.97;
+        const lifeRatio = Math.max(0, p.life / p.maxLife);
+        particlePositions[i * 3] = p.x;
+        particlePositions[i * 3 + 1] = p.y;
+        particlePositions[i * 3 + 2] = p.z;
+        particleSizes[i] = p.size * (1 + (1 - lifeRatio) * 0.5);
+        particleOpacities[i] = lifeRatio;
+        particleColors[i * 3] = p.r;
+        particleColors[i * 3 + 1] = p.g;
+        particleColors[i * 3 + 2] = p.b;
+      } else {
+        particleSizes[i] = 0;
+        particleOpacities[i] = 0;
       }
     }
+    // Remove dead particles from the front
+    while (particlePool.length > 0 && particlePool[0].life <= 0) particlePool.shift();
+    particleGeo.attributes.position.needsUpdate = true;
+    particleGeo.attributes.size.needsUpdate = true;
+    particleGeo.attributes.opacity.needsUpdate = true;
+    particleGeo.attributes.color.needsUpdate = true;
+    particleGeo.setDrawRange(0, Math.max(particlePool.length, 1));
   }
   audio.update(flight.speed, mode === "play");
 }

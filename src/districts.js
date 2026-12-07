@@ -53,25 +53,27 @@ export function reservedPlot(x, z) {
 // Architectural details are combined by material to keep the larger city cheap to draw.
 export function createDistricts(scene, collisions) {
   const palettes = {
-    stone: new T.MeshStandardMaterial({ color: 0x414653, roughness: 0.85 }),
+    // 1989 Gotham: Anton Furst's palette — dark stone, oxidised copper,
+    // warm amber accents, and the sickly green of industrial decay.
+    stone: new T.MeshStandardMaterial({ color: 0x1a1e24, roughness: 0.9, metalness: 0.05 }),
     roof: new T.MeshStandardMaterial({
-      color: 0x718493,
-      metalness: 0.3,
-      roughness: 0.65,
+      color: 0x14181c,
+      metalness: 0.2,
+      roughness: 0.85,
     }),
     steel: new T.MeshStandardMaterial({
-      color: 0x263e50,
-      metalness: 0.65,
-      roughness: 0.4,
+      color: 0x1e2428,
+      metalness: 0.7,
+      roughness: 0.35,
     }),
     copper: new T.MeshStandardMaterial({
-      color: 0xaa6b3c,
-      metalness: 0.45,
-      roughness: 0.6,
+      color: 0x6b4a2a,  // oxidised copper — the green-brown of 1989 Gotham
+      metalness: 0.5,
+      roughness: 0.55,
     }),
-    gold: new T.MeshBasicMaterial({ color: 0xffcd85 }),
-    blue: new T.MeshBasicMaterial({ color: 0x63b8ca }),
-    red: new T.MeshStandardMaterial({ color: 0x613c3c, roughness: 0.7 }),
+    gold: new T.MeshBasicMaterial({ color: 0xd4a050 }),  // warm amber, not gold
+    blue: new T.MeshBasicMaterial({ color: 0x5a7a8a }),  // cold steel-blue
+    red: new T.MeshStandardMaterial({ color: 0x3a1a1a, roughness: 0.8 }),
   };
   const batches = Object.fromEntries(Object.keys(palettes).map((k) => [k, []]));
   function shape(key, geometry, x, y, z, rotation = [0, 0, 0]) {

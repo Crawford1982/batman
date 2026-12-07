@@ -40,7 +40,7 @@ export function installHeightFog() {
   #else
     float fogFactor = smoothstep( fogNear, fogFar, vFogDepth ) * fogHeightFactor;
   #endif
-  vec3 fogTint = mix( fogColor, fogColor * vec3( 1.55, 1.25, 0.9 ), fogHeightFactor * 0.6 );
+  vec3 fogTint = mix( fogColor, fogColor * vec3( 1.4, 1.15, 0.75 ), fogHeightFactor * 0.65 );
   gl_FragColor.rgb = mix( gl_FragColor.rgb, fogTint, fogFactor );
 #endif`;
 }
@@ -126,8 +126,9 @@ export function installWindowShader(material, { keepMap = false } = {}) {
   };
 }
 
-// Final grade before tone mapping: vignette, edge chromatic aberration, film
-// grain and a blue-shadow / amber-highlight split.
+// Final grade before tone mapping: 1989 Batman film look — deep blue-green
+// shadows, warm amber highlights, heavy vignette, subtle film grain, and
+// a slight desaturation that makes the sodium-vapor lights pop.
 export function createGradePass() {
   return new ShaderPass({
     uniforms: { tDiffuse: { value: null }, time: { value: 0 }, strength: { value: 1 } },
@@ -138,17 +139,24 @@ float grain( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) + t
 void main() {
   vec2 d = vUv - 0.5;
   float r2 = dot( d, d );
-  vec2 ca = d * r2 * 0.002 * strength;
+  // 1989 chromatic aberration — more pronounced at edges
+  vec2 ca = d * r2 * 0.003 * strength;
   vec3 c;
   c.r = texture2D( tDiffuse, vUv + ca ).r;
   c.g = texture2D( tDiffuse, vUv ).g;
   c.b = texture2D( tDiffuse, vUv - ca ).b;
   float lum = dot( c, vec3( 0.2126, 0.7152, 0.0722 ) );
-  // Shadows toward cold blue, highlights toward amber.
-  vec3 shadows = vec3( 0.86, 0.94, 1.14 ), highs = vec3( 1.08, 1.0, 0.88 );
-  c *= mix( shadows, highs, smoothstep( 0.0, 0.6, lum ) );
-  c *= 1.0 - smoothstep( 0.18, 0.75, r2 ) * 0.55 * strength;
-  c += ( grain( vUv * 1400.0 ) - 0.5 ) * 0.003 * strength;
+  // 1989 palette: shadows toward cold blue-green (the Gotham smog),
+  // highlights toward warm amber (sodium-vapor streetlights).
+  vec3 shadows = vec3( 0.78, 0.92, 1.08 ), highs = vec3( 1.12, 0.96, 0.72 );
+  c *= mix( shadows, highs, smoothstep( 0.0, 0.5, lum ) );
+  // Heavy vignette — the 1989 film is all about the centre of attention
+  c *= 1.0 - smoothstep( 0.15, 0.7, r2 ) * 0.65 * strength;
+  // Subtle film grain — 35mm feel, not digital noise
+  c += ( grain( vUv * 1200.0 ) - 0.5 ) * 0.006 * strength;
+  // Slight desaturation in the midtones to make amber lights pop
+  float desat = 0.88 + 0.12 * smoothstep( 0.3, 0.7, lum );
+  c = mix( vec3( lum ), c, desat );
   gl_FragColor = vec4( max( c, 0.0 ), 1.0 );
 }`,
   });
