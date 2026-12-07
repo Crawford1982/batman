@@ -49,3 +49,20 @@ export function nextPixelRatio(current, fps, { floor = 0.6, ceil = 1 } = {}) {
   if (fps > 55) return Math.min(ceil, current + 0.05);
   return current;
 }
+
+// Detect low-end hardware at startup so we start at the right quality tier
+// instead of climbing down from high. Intel HD 4600, mobile GPUs, and
+// low-memory devices get the lite profile immediately.
+export function detectHardware() {
+  const mem = navigator.deviceMemory ?? 4;
+  const cores = navigator.hardwareConcurrency ?? 4;
+  const ua = navigator.userAgent.toLowerCase();
+  const isMobile = /android|iphone|ipad|ipod/i.test(ua);
+  const isIntelHD = /intel.*hd.*4[0-9]{2}/i.test(ua) || mem <= 4;
+  return {
+    lite: mem <= 4 || cores <= 4 || isIntelHD,
+    mobile: isMobile,
+    mem,
+    cores,
+  };
+}

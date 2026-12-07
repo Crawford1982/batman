@@ -23,7 +23,7 @@ import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
 import { Flight, clamp, insideBuilding, segmentDistance } from "./flight.js";
 import { createWorld } from "./world.js";
 import { AudioSystem, clockState } from "./audio.js";
-import { frameStep, FpsSampler, nextPixelRatio } from "./frame-clock.js";
+import { frameStep, FpsSampler, nextPixelRatio, detectHardware } from "./frame-clock.js";
 import { createGradePass } from "./lighting.js";
 import "./style.css";
 const $ = (id) => document.getElementById(id);
@@ -113,7 +113,7 @@ let ready = false,
   hitUntil = 0,
   fps = 60,
   launchTime = LAUNCH_REVEAL,
-  low = matchMedia("(pointer:coarse)").matches,
+  low = matchMedia("(pointer:coarse)").matches || detectHardware().lite,
   gamepadPause = false;
 const keys = {},
   mouse = { x: 0, y: 0, active: false, fire: false },
@@ -130,7 +130,8 @@ function notice(text, duration = 4) {
 }
 function quality() {
   const q = $("quality").value;
-  low = q === "low" || (q === "auto" && matchMedia("(pointer:coarse)").matches);
+  const hw = detectHardware();
+  low = q === "low" || (q === "auto" && (matchMedia("(pointer:coarse)").matches || hw.lite));
   renderer.setPixelRatio(low ? Math.min(devicePixelRatio, 1) : Math.min(devicePixelRatio, 1.5));
   bloom.enabled = !low;
   world.setQuality(low);
@@ -1089,6 +1090,14 @@ function frame(now) {
     bloom.enabled = false;
     world.setQuality(true);
     composer.setSize(innerWidth, innerHeight);
+  }
+  // Emergency tier: below 20 FPS, kill the grade pass and reduce particles
+  if (fps < 20 && grade.uniforms.strength.value > 0) {
+    grade.uniforms.strength.value = 0;
+    // Reduce particle count for low-end hardware
+    particleGeo.setDrawRange(0, Math.min(particlePool.length, 200));
+  } else if (fps >= 35 && grade.uniforms.strength.value === 0) {
+    grade.uniforms.strength.value = 1;
   }
 }
 addEventListener("resize", () => {
