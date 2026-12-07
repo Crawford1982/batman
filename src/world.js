@@ -466,6 +466,184 @@ void main(){
   }
   const theatreBlock = new TheatreBlock(scene, buildings);
   const skyline = createSkyline(scene);
+
+  // ── Bat-Signal: projected cone into the clouds, 1989 style ──────────────
+  // A soft bat-silhouette sprite high in the sky, with a volumetric cone
+  // beneath it that catches the fog — the iconic image of the film.
+  const batSignalCanvas = document.createElement("canvas");
+  batSignalCanvas.width = 256;
+  batSignalCanvas.height = 256;
+  const bs = batSignalCanvas.getContext("2d");
+  // Warm yellow spotlight disc
+  const spotGrad = bs.createRadialGradient(128, 128, 0, 128, 128, 120);
+  spotGrad.addColorStop(0, "#f5e6c8");
+  spotGrad.addColorStop(0.5, "#e8d4a8");
+  spotGrad.addColorStop(0.85, "#d4b888");
+  spotGrad.addColorStop(1, "#d4b88800");
+  bs.fillStyle = spotGrad;
+  bs.beginPath();
+  bs.arc(128, 128, 120, 0, Math.PI * 2);
+  bs.fill();
+  // Bat silhouette in the centre
+  bs.fillStyle = "#1a1410";
+  bs.beginPath();
+  // Body
+  bs.ellipse(128, 135, 18, 12, 0, 0, Math.PI * 2);
+  bs.fill();
+  // Head
+  bs.beginPath();
+  bs.arc(128, 118, 8, 0, Math.PI * 2);
+  bs.fill();
+  // Ears
+  bs.beginPath();
+  bs.moveTo(122, 113); bs.lineTo(118, 96); bs.lineTo(126, 111);
+  bs.fill();
+  bs.beginPath();
+  bs.moveTo(134, 113); bs.lineTo(138, 96); bs.lineTo(130, 111);
+  bs.fill();
+  // Wings — spread wide, scalloped edges (1989 silhouette)
+  bs.beginPath();
+  bs.moveTo(110, 130);
+  bs.quadraticCurveTo(70, 108, 30, 118);
+  bs.quadraticCurveTo(55, 125, 48, 132);
+  bs.quadraticCurveTo(70, 130, 85, 135);
+  bs.quadraticCurveTo(55, 140, 40, 148);
+  bs.quadraticCurveTo(70, 145, 110, 140);
+  bs.fill();
+  bs.beginPath();
+  bs.moveTo(146, 130);
+  bs.quadraticCurveTo(186, 108, 226, 118);
+  bs.quadraticCurveTo(201, 125, 208, 132);
+  bs.quadraticCurveTo(186, 130, 171, 135);
+  bs.quadraticCurveTo(201, 140, 216, 148);
+  bs.quadraticCurveTo(186, 145, 146, 140);
+  bs.fill();
+  const batSignalTex = new T.CanvasTexture(batSignalCanvas);
+
+  const batSignal = new T.Sprite(
+    new T.SpriteMaterial({
+      map: batSignalTex,
+      fog: true,
+      color: 0xf5e0b8,
+      transparent: true,
+      opacity: 0.55,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    }),
+  );
+  batSignal.scale.set(280, 280, 1);
+  batSignal.position.set(-270, 720, -380); // Above Wayne Tower
+  scene.add(batSignal);
+
+  // Volumetric cone beneath the Bat-Signal — light beam through the smog
+  const beamGeo = new T.CylinderGeometry(8, 55, 720, 24, 1, true);
+  const beamMat = new T.MeshBasicMaterial({
+    color: 0xf5e0b8,
+    transparent: true,
+    opacity: 0.04,
+    side: T.DoubleSide,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  });
+  const batBeam = new T.Mesh(beamGeo, beamMat);
+  batBeam.position.set(-270, 360, -380);
+  scene.add(batBeam);
+
+  // ── Cathedral searchlights ──────────────────────────────────────────────
+  // Two sweeping searchlight beams from the cathedral tower, cutting through
+  // the Gotham smog — the 1989 film's iconic scene lighting.
+  const searchlightGeo = new T.CylinderGeometry(3, 35, 500, 16, 1, true);
+  const searchlightMat = new T.MeshBasicMaterial({
+    color: 0xf5e6c8,
+    transparent: true,
+    opacity: 0.035,
+    side: T.DoubleSide,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  });
+  const searchlights = [];
+  for (let i = 0; i < 2; i++) {
+    const beam = new T.Mesh(searchlightGeo, searchlightMat.clone());
+    beam.position.set(-1100, 250, -1000);
+    scene.add(beam);
+    searchlights.push({ mesh: beam, speed: 0.15 + i * 0.08, phase: i * Math.PI * 0.7 });
+  }
+
+  // ── Atmospheric smoke layers ────────────────────────────────────────────
+  // Three parallax fog planes at different altitudes, drifting at different
+  // speeds — gives depth to the Gotham skyline, like the film's matte paintings.
+  const smokeCanvas = document.createElement("canvas");
+  smokeCanvas.width = 512;
+  smokeCanvas.height = 512;
+  const sm = smokeCanvas.getContext("2d");
+  // Procedural smoke: layered noise blobs
+  for (let i = 0; i < 200; i++) {
+    const x = Math.random() * 512, y = Math.random() * 512, r = Math.random() * 80 + 20;
+    const g = sm.createRadialGradient(x, y, 0, x, y, r);
+    g.addColorStop(0, `rgba(40,38,30,${Math.random() * 0.12})`);
+    g.addColorStop(1, "rgba(40,38,30,0)");
+    sm.fillStyle = g;
+    sm.fillRect(x - r, y - r, r * 2, r * 2);
+  }
+  const smokeTex = new T.CanvasTexture(smokeCanvas);
+  const smokeLayers = [];
+  for (let i = 0; i < 3; i++) {
+    const smoke = new T.Mesh(
+      new T.PlaneGeometry(4000, 4000),
+      new T.MeshBasicMaterial({
+        map: smokeTex,
+        transparent: true,
+        opacity: 0.18 - i * 0.04,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+        fog: true,
+      }),
+    );
+    smoke.rotation.x = -Math.PI / 2;
+    smoke.position.set(0, 30 + i * 80, 0);
+    scene.add(smoke);
+    smokeLayers.push({ mesh: smoke, speed: 2 + i * 3, phase: i * 1.5 });
+  }
+
+  // ── Neon signs: 1989 Gotham street-level life ──────────────────────────
+  // A few key signs that give the city identity — amber and sickly green,
+  // never bright modern colours. Axis Chemicals, Gotham Diner, etc.
+  const neonSigns = [];
+  const neonData = [
+    { text: "AXIS CHEMICALS", x: 400, y: 28, z: 200, color: "#d4a050", size: 22 },
+    { text: "GOTHAM DINER", x: -200, y: 18, z: 500, color: "#d4883a", size: 18 },
+    { text: "GCPD", x: 150, y: 22, z: -200, color: "#8a9a6a", size: 20 },
+    { text: "ICEBERG LOUNGE", x: 600, y: 32, z: -400, color: "#d4a050", size: 16 },
+    { text: "WAYNE", x: -270, y: 55, z: -330, color: "#d4a050", size: 28 },
+  ];
+  for (const nd of neonData) {
+    const nc = document.createElement("canvas");
+    nc.width = 512;
+    nc.height = 64;
+    const nctx = nc.getContext("2d");
+    nctx.fillStyle = nd.color;
+    nctx.font = `bold ${nd.size}px serif`;
+    nctx.textAlign = "center";
+    nctx.shadowColor = nd.color;
+    nctx.shadowBlur = 12;
+    nctx.fillText(nd.text, 256, 40);
+    nctx.shadowBlur = 20;
+    nctx.fillText(nd.text, 256, 40);
+    const neonSprite = new T.Sprite(
+      new T.SpriteMaterial({
+        map: new T.CanvasTexture(nc),
+        transparent: true,
+        opacity: 0.7,
+        depthWrite: false,
+        blending: T.AdditiveBlending,
+      }),
+    );
+    neonSprite.position.set(nd.x, nd.y, nd.z);
+    neonSprite.scale.set(50, 6, 1);
+    scene.add(neonSprite);
+    neonSigns.push({ sprite: neonSprite, baseOpacity: 0.7, flicker: Math.random() * Math.PI * 2 });
+  }
+
   return {
     theatreBlock,
     buildings,
@@ -496,6 +674,26 @@ void main(){
       for (const r of rings) {
         r.rotation.z = t * 0.12;
         r.material.opacity = 0.55 + Math.sin(t * 2) * 0.15;
+      }
+      // Bat-Signal: slow pulse, fades in/out like a real searchlight
+      batSignal.material.opacity = 0.45 + Math.sin(t * 0.4) * 0.15;
+      beamMat.opacity = 0.03 + Math.sin(t * 0.4) * 0.015;
+      // Cathedral searchlights: sweeping through the smog
+      for (const sl of searchlights) {
+        const angle = t * sl.speed + sl.phase;
+        sl.mesh.rotation.z = angle;
+        sl.mesh.rotation.x = Math.sin(t * 0.1 + sl.phase) * 0.3;
+      }
+      // Atmospheric smoke layers: parallax drift
+      for (const sl of smokeLayers) {
+        sl.mesh.position.x = Math.sin(t * 0.02 * sl.speed + sl.phase) * 200;
+        sl.mesh.position.z = Math.cos(t * 0.015 * sl.speed + sl.phase) * 150;
+      }
+      // Neon signs: subtle flicker, occasional dim
+      for (const ns of neonSigns) {
+        const flicker = Math.sin(t * 8 + ns.flicker) * 0.02 +
+          (Math.sin(t * 1.3 + ns.flicker * 2) > 0.95 ? -0.25 : 0);
+        ns.sprite.material.opacity = ns.baseOpacity + flicker;
       }
     },
     setQuality(low) {

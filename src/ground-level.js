@@ -316,18 +316,18 @@ export class GroundLevel {
     const roads = new T.InstancedMesh(
         new T.PlaneGeometry(1, 1),
         new T.MeshStandardMaterial({
-          color: 0x788594,
+          color: 0x1a1e24,
           map: this.streets.roadMap,
           bumpMap: this.streets.roadMap,
-          bumpScale: 0.08,
-          roughness: 0.32,
-          metalness: 0.35,
+          bumpScale: 0.04,
+          roughness: 0.15,
+          metalness: 0.85,
         }),
         points.length - 1,
       ),
       curbs = new T.InstancedMesh(
         new T.BoxGeometry(1, 1, 1),
-        new T.MeshStandardMaterial({ color: 0x72818d, roughness: 0.95 }),
+        new T.MeshStandardMaterial({ color: 0x14181c, roughness: 0.9, metalness: 0.15 }),
         2 * (points.length - 1),
       );
     for (let i = 1; i < points.length; i++) {
@@ -398,23 +398,23 @@ export class GroundLevel {
                   const materials = Array.isArray(o.material) ? o.material : [o.material];
                   for (const mat of materials) {
                     if (mat.name === "CarPaint") {
-                      mat.color.set("#111317");
-                      mat.roughness = 0.44;
-                      mat.metalness = 0.05;
+                      mat.color.set("#0a0c10");
+                      mat.roughness = 0.38;
+                      mat.metalness = 0.15;
                     } else if (mat.name === "CarPaintGloss") {
-                      mat.color.set("#080d13");
-                      mat.roughness = 0.22;
-                      mat.metalness = 0.18;
+                      mat.color.set("#060a0e");
+                      mat.roughness = 0.18;
+                      mat.metalness = 0.25;
                     } else if (mat.name === "Metal") {
-                      mat.color.set("#555c60");
-                      mat.roughness = 0.53;
-                      mat.metalness = 0.8;
+                      mat.color.set("#3a4048");
+                      mat.roughness = 0.48;
+                      mat.metalness = 0.85;
                     } else if (mat.name === "Rims") {
-                      mat.color.set("#363b40");
-                      mat.roughness = 0.44;
-                      mat.metalness = 0.65;
+                      mat.color.set("#2a2e34");
+                      mat.roughness = 0.38;
+                      mat.metalness = 0.7;
                     } else if (mat.name === "Tire") {
-                      mat.color.set("#101113");
+                      mat.color.set("#0c0d0f");
                       mat.roughness = 0.95;
                       mat.metalness = 0;
                     } else if (mat.name === "FrontLight") {
@@ -424,6 +424,7 @@ export class GroundLevel {
                   }
                 }
               });
+              this.buildHeadlightBeams();
               this.ready = true;
               $("drive-load-bar").style.width = "100%";
               $("drive-load-status").textContent = "JET TURBINE ONLINE / OVERRIDE SECURED";
@@ -952,6 +953,40 @@ export class GroundLevel {
     this.tailSpill.position.set(0, y, z + 1.2);
     this.tail.visible = true;
   }
+  // Volumetric headlight beams that cut through Gotham fog and reflect on
+  // wet streets — the 1989 Batmobile's twin amber cones.
+  buildHeadlightBeams() {
+    const beamGeo = new T.CylinderGeometry(0.15, 2.5, 18, 12, 1, true);
+    const beamMat = new T.MeshBasicMaterial({
+      color: 0xffd286,
+      transparent: true,
+      opacity: 0.06,
+      side: T.DoubleSide,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    });
+    this.headlightBeams = [];
+    for (const side of [-1, 1]) {
+      const beam = new T.Mesh(beamGeo, beamMat.clone());
+      beam.rotation.x = Math.PI / 2;
+      beam.position.set(side * 1.2, 0.6, -9);
+      this.vehicle.add(beam);
+      this.headlightBeams.push(beam);
+    }
+    // Ground reflection pool — wet road catching the headlights
+    const reflGeo = new T.PlaneGeometry(8, 22);
+    const reflMat = new T.MeshBasicMaterial({
+      color: 0xffd286,
+      transparent: true,
+      opacity: 0.08,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    });
+    this.headlightRefl = new T.Mesh(reflGeo, reflMat);
+    this.headlightRefl.rotation.x = -Math.PI / 2;
+    this.headlightRefl.position.set(0, 0.03, -12);
+    this.vehicle.add(this.headlightRefl);
+  }
   updateTailLights(dt, input) {
     if (!this.tail?.visible) return;
     const braking = input.brake > 0 && this.car.speed > 0.5,
@@ -1124,6 +1159,17 @@ export class GroundLevel {
       }
       this.vehicle.position.copy(this.car.position);
       this.vehicle.rotation.y = this.car.yaw;
+      // Headlight beams: point forward, intensify with speed
+      if (this.headlightBeams) {
+        const beamIntensity = 0.04 + Math.min(Math.abs(this.car.speed) / 200, 0.06);
+        for (const beam of this.headlightBeams) {
+          beam.material.opacity = beamIntensity;
+        }
+        if (this.headlightRefl) {
+          this.headlightRefl.material.opacity = beamIntensity * 1.2;
+          this.headlightRefl.position.z = -12 - Math.abs(this.car.speed) * 0.08;
+        }
+      }
       this.art.rotation.z = this.car.steer * Math.min(Math.abs(this.car.speed) / 45, 1) * 0.035;
       this.art.position.y =
         -0.58 + Math.sin(this.time * 30) * Math.min(Math.abs(this.car.speed) / 2000, 0.025);

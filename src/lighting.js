@@ -100,6 +100,9 @@ export function installWindowShader(material, { keepMap = false } = {}) {
     lit = mix( lit, step( 0.25, winHash( vec2( id.x, vWinSeed ) ) ), ground );
     float temp = winHash( id * 0.37 + vWinSeed );
     colour = temp < 0.62 ? vec3( 1.0, 0.74, 0.42 ) : temp < 0.88 ? vec3( 0.70, 0.82, 1.0 ) : vec3( 1.0, 0.56, 0.24 );
+    // 1989 Gotham: almost all windows are warm amber — blue windows are rare
+    // (the film's palette is sodium-vapor, not cool office lighting).
+    colour = temp < 0.78 ? vec3( 1.0, 0.78, 0.44 ) : temp < 0.92 ? vec3( 1.0, 0.62, 0.28 ) : vec3( 0.85, 0.70, 0.50 );
     colour = mix( colour, vec3( 1.0, 0.64, 0.30 ), ground );
     // Vary interior intensity and suggest blinds rather than identical white slots.
     lit *= mix(0.38, 0.85, winHash(id + vWinSeed * 91.0));
@@ -136,6 +139,10 @@ export function createGradePass() {
     fragmentShader: /* glsl */ `
 uniform sampler2D tDiffuse; uniform float time; uniform float strength; varying vec2 vUv;
 float grain( vec2 p ) { return fract( sin( dot( p, vec2( 12.9898, 78.233 ) ) + time ) * 43758.5453 ); }
+float rain( vec2 p, float t ) {
+  p.x += sin( p.y * 0.1 + t ) * 0.5;
+  return smoothstep( 0.97, 1.0, fract( sin( dot( floor( p * vec2( 1.0, 3.0 ) ), vec2( 12.9898, 78.233 ) ) + t * 2.0 ) * 43758.5453 ) );
+}
 void main() {
   vec2 d = vUv - 0.5;
   float r2 = dot( d, d );
@@ -154,6 +161,9 @@ void main() {
   c *= 1.0 - smoothstep( 0.15, 0.7, r2 ) * 0.65 * strength;
   // Subtle film grain — 35mm feel, not digital noise
   c += ( grain( vUv * 1200.0 ) - 0.5 ) * 0.006 * strength;
+  // Rain streaks on the lens — Gotham's perpetual rain
+  float streak = rain( vUv * vec2( 80.0, 200.0 ), time * 1.5 );
+  c += vec3( 0.04, 0.045, 0.055 ) * streak * strength;
   // Slight desaturation in the midtones to make amber lights pop
   float desat = 0.88 + 0.12 * smoothstep( 0.3, 0.7, lum );
   c = mix( vec3( lum ), c, desat );

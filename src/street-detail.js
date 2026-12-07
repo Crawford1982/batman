@@ -22,45 +22,59 @@ export class StreetDetail {
     let seed = 1989;
     const random = () => (seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296;
     const masonry = texture(256, 256, (c, w, h) => {
-      c.fillStyle = "#535354";
+      c.fillStyle = "#2a2a2c";
       c.fillRect(0, 0, w, h);
       for (let y = 0; y < h; y += 16)
         for (let x = -32; x < w; x += 64) {
-          const v = 62 + random() * 28;
-          c.fillStyle = `rgb(${v},${v * 0.97},${v * 0.93})`;
+          const v = 30 + random() * 18;
+          c.fillStyle = `rgb(${v},${Math.floor(v * 0.97)},${Math.floor(v * 0.93)})`;
           c.fillRect(x + (y % 32 ? 32 : 0) + 1, y + 1, 62, 14);
         }
       for (let i = 0; i < 5000; i++) {
-        c.fillStyle = random() > 0.5 ? "#ffffff09" : "#00000012";
+        c.fillStyle = random() > 0.5 ? "#ffffff06" : "#00000018";
         c.fillRect(random() * w, random() * h, 2, 2);
       }
     });
     masonry.wrapS = masonry.wrapT = T.RepeatWrapping;
     masonry.repeat.set(2, 3);
     const windowMap = texture(128, 256, (c, w, h) => {
-      c.fillStyle = "#070f18";
+      c.fillStyle = "#050a10";
       c.fillRect(0, 0, w, h);
       const g = c.createLinearGradient(0, 0, w, h);
-      g.addColorStop(0, "#d7b66c");
-      g.addColorStop(0.5, "#756d57");
-      g.addColorStop(1, "#1c3549");
+      g.addColorStop(0, "#c4a050");
+      g.addColorStop(0.5, "#6a5a3a");
+      g.addColorStop(1, "#142030");
       c.fillStyle = g;
       c.fillRect(8, 8, 112, 240);
-      c.fillStyle = "#17212b";
+      c.fillStyle = "#101820";
       for (let x = 0; x < w; x += 32) c.fillRect(x, 0, 5, h);
       for (let y = 0; y < h; y += 64) c.fillRect(0, y, w, 5);
-      c.fillStyle = "#171e2499";
+      c.fillStyle = "#10161c99";
       c.fillRect(8, 10, 110, 45);
     });
     this.roadMap = texture(512, 512, (c, w, h) => {
-      c.fillStyle = "#252a30";
+      c.fillStyle = "#0e1012";
       c.fillRect(0, 0, w, h);
       for (let i = 0; i < 60000; i++) {
-        const v = 25 + random() * 38;
-        c.fillStyle = `rgb(${v},${v + 2},${v + 5})`;
+        const v = 12 + random() * 22;
+        c.fillStyle = `rgb(${v},${v + 1},${v + 2})`;
         c.fillRect(random() * w, random() * h, 1 + random() * 2, 1);
       }
-      c.strokeStyle = "#080d1280";
+      // Wet road streaks — subtle sheen
+      for (let i = 0; i < 30; i++) {
+        c.strokeStyle = `rgba(180,190,200,${0.02 + random() * 0.04})`;
+        c.lineWidth = 1 + random() * 3;
+        c.beginPath();
+        let x = random() * w, y = random() * h;
+        c.moveTo(x, y);
+        for (let j = 0; j < 5; j++) {
+          x += (random() - 0.5) * 60;
+          y += random() * 15;
+          c.lineTo(x, y);
+        }
+        c.stroke();
+      }
+      c.strokeStyle = "#060a0e80";
       c.lineWidth = 2;
       for (let i = 0; i < 8; i++) {
         c.beginPath();
