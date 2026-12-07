@@ -21,6 +21,12 @@ function fixture() {
   a.tones = [];
   a.tone = (...args) => a.tones.push(args);
   a.air = () => {};
+  // Mock the new Elfman-style audio methods so tests don't call real Web Audio
+  a.brassStab = () => {};
+  a.timpaniRoll = () => {};
+  a.stringOstinato = () => {};
+  a.glide = () => {};
+  a.sweep = () => {};
   return a;
 }
 test("driving score switches buses and adds threat rhythm without affecting turbine", () => {

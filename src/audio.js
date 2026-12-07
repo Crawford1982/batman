@@ -279,6 +279,12 @@ export class AudioSystem {
     if (driving && boost && !this.wasBoosting) this.air(0.035, 0.65, 1700);
     if (state !== "normal" && second !== this.lastClockSecond && second > 0)
       this.air(0.012, 12, 1400);
+    // Elfman-style brass stabs on danger transitions
+    if (danger && !this.wasDanger) {
+      this.brassStab(55, 0.8, now);
+      this.timpaniRoll(0.8, 0.6, now);
+    }
+    this.wasDanger = danger;
     this.wasBoosting = driving && boost;
     this.lastClockSecond = second;
   }
@@ -431,5 +437,65 @@ export class AudioSystem {
     s.connect(f);
     f.connect(this.master);
     s.start(t);
+  }
+  // Danny Elfman-style brass stab: low dissonant cluster with sharp attack
+  // and quick decay — the signature sound of the 1989 Batman score.
+  // Not the melody, but the instrumentation: brass stabs, timpani, strings.
+  brassStab(root = 55, intensity = 1, at = this.ctx.currentTime) {
+    if (!this.ctx) return;
+    // Dissonant cluster: root, minor second above, tritone
+    const freqs = [root, root * 1.059, root * 1.414];
+    for (const f of freqs) {
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = "sawtooth";
+      o.frequency.value = f;
+      g.gain.setValueAtTime(0, at);
+      g.gain.linearRampToValueAtTime(0.08 * intensity, at + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, at + 0.4);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(at);
+      o.stop(at + 0.45);
+    }
+    // Sub-bass thump underneath
+    this.glide(root * 0.5, root * 0.25, 0.5, 0.12 * intensity, "sine", at);
+  }
+  // Timpani roll: rapid low-frequency hits that build tension
+  timpaniRoll(duration = 1.5, intensity = 1, at = this.ctx.currentTime) {
+    if (!this.ctx) return;
+    const hits = Math.floor(duration * 8); // 8 hits per second
+    for (let i = 0; i < hits; i++) {
+      const t = at + i * (duration / hits);
+      const freq = 55 + (i / hits) * 22; // Rising pitch
+      const vol = (0.06 + (i / hits) * 0.06) * intensity;
+      this.glide(freq, freq * 0.92, 0.12, vol, "sine", t);
+      // Noise component for the drum skin
+      this.sweep(0.08, 200, 80, vol * 0.5, "bandpass", 2, t);
+    }
+  }
+  // String ostinato: fast repeating pattern in lower strings
+  // The driving pulse of the 1989 score
+  stringOstinato(root = 110, bpm = 120, bars = 2, at = this.ctx.currentTime) {
+    if (!this.ctx) return;
+    const beatLen = 60 / bpm;
+    const totalBeats = bars * 4;
+    // Pattern: root, root, fifth, root, minor sixth, fifth, root, root
+    const pattern = [1, 1, 1.5, 1, 1.6, 1.5, 1, 1];
+    for (let i = 0; i < totalBeats; i++) {
+      const t = at + i * beatLen;
+      const mult = pattern[i % pattern.length];
+      const o = this.ctx.createOscillator();
+      const g = this.ctx.createGain();
+      o.type = "sawtooth";
+      o.frequency.value = root * mult;
+      g.gain.setValueAtTime(0, t);
+      g.gain.linearRampToValueAtTime(0.03, t + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + beatLen * 0.8);
+      o.connect(g);
+      g.connect(this.master);
+      o.start(t);
+      o.stop(t + beatLen);
+    }
   }
 }
