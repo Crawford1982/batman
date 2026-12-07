@@ -324,6 +324,29 @@ export class RooftopLevel {
     this.buildProps();
     this.buildLights();
     this.buildCones();
+    // Rain streaks over the rooftops — Gotham rain, visible from roof height
+    const rainCount = 800;
+    const rainGeo = new T.BufferGeometry();
+    const rainPositions = new Float32Array(rainCount * 3);
+    const rainSpeeds = new Float32Array(rainCount);
+    for (let i = 0; i < rainCount; i++) {
+      rainPositions[i * 3] = (Math.random() - 0.5) * 200;
+      rainPositions[i * 3 + 1] = Math.random() * 60;
+      rainPositions[i * 3 + 2] = (Math.random() - 0.5) * 200;
+      rainSpeeds[i] = 40 + Math.random() * 30;
+    }
+    rainGeo.setAttribute("position", new T.BufferAttribute(rainPositions, 3));
+    const rainMat = new T.PointsMaterial({
+      color: 0x8899aa,
+      size: 0.18,
+      transparent: true,
+      opacity: 0.25,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    });
+    this.rain = new T.Points(rainGeo, rainMat);
+    this.rain.userData.speeds = rainSpeeds;
+    this.block.add(this.rain);
     // The block is part of Chapter I's skyline too; keep it to a few draws.
     bake(this.block);
     this.bindUI();
@@ -2144,5 +2167,20 @@ void main() {
     this.updateThreats();
     this.updateAwareness();
     this.updateBeacons();
+    // Animate rain streakes
+    if (this.rain) {
+      const pos = this.rain.geometry.attributes.position;
+      const speeds = this.rain.userData.speeds;
+      for (let i = 0; i < speeds.length; i++) {
+        pos.array[i * 3 + 1] -= speeds[i] * step;
+        pos.array[i * 3] += step * 2; // Wind drift
+        if (pos.array[i * 3 + 1] < 0) {
+          pos.array[i * 3 + 1] = 50 + Math.random() * 10;
+          pos.array[i * 3] = (Math.random() - 0.5) * 200;
+          pos.array[i * 3 + 2] = (Math.random() - 0.5) * 200;
+        }
+      }
+      pos.needsUpdate = true;
+    }
   }
 }
