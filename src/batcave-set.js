@@ -662,6 +662,52 @@ export function buildBatcave(scene) {
     }
   };
 
+  // Dripping water particles: stalactite drops falling into the underground pool
+  const dripCount = 40;
+  const dripGeo = new T.BufferGeometry();
+  const dripPositions = new Float32Array(dripCount * 3);
+  const dripVelocities = new Float32Array(dripCount);
+  const dripRand = seeded(77);
+  for (let i = 0; i < dripCount; i++) {
+    dripPositions[i * 3] = (dripRand() - 0.5) * 70;
+    dripPositions[i * 3 + 1] = 10 + dripRand() * 18;
+    dripPositions[i * 3 + 2] = -10 - dripRand() * 30;
+    dripVelocities[i] = 0.5 + dripRand() * 1.5;
+  }
+  dripGeo.setAttribute("position", new T.BufferAttribute(dripPositions, 3));
+  const dripMat = new T.PointsMaterial({
+    color: 0x8899bb,
+    size: 0.12,
+    transparent: true,
+    opacity: 0.4,
+    depthWrite: false,
+    blending: T.AdditiveBlending,
+  });
+  const drips = new T.Points(dripGeo, dripMat);
+  scene.add(drips);
+
+  // Low mist over the water surface — a thin fog plane that drifts
+  const mistGeo = new T.PlaneGeometry(120, 80, 32, 16);
+  const mistPositions = mistGeo.attributes.position;
+  for (let i = 0; i < mistPositions.count; i++) {
+    const x = mistPositions.getX(i);
+    const z = mistPositions.getZ(i);
+    mistPositions.setZ(i, mistPositions.getY(i));
+    mistPositions.setY(i, -4.5 + Math.sin(x * 0.15) * 0.4 + Math.cos(z * 0.12) * 0.3);
+  }
+  mistGeo.computeVertexNormals();
+  const mistMat = new T.MeshBasicMaterial({
+    color: 0x3a4a5a,
+    transparent: true,
+    opacity: 0.12,
+    depthWrite: false,
+    side: T.DoubleSide,
+  });
+  const mist = new T.Mesh(mistGeo, mistMat);
+  mist.rotation.x = -Math.PI / 2;
+  mist.position.y = -4.5;
+  scene.add(mist);
+
   return {
     set,
     screens,
@@ -670,6 +716,21 @@ export function buildBatcave(scene) {
     loadKit,
     update(now, spin) {
       for (const r of reels) r.rotation.y -= spin;
+      // Animate dripping water
+      const pos = dripGeo.attributes.position;
+      for (let i = 0; i < dripCount; i++) {
+        pos.array[i * 3 + 1] -= dripVelocities[i] * 0.016;
+        if (pos.array[i * 3 + 1] < -4.5) {
+          pos.array[i * 3 + 1] = 10 + dripRand() * 18;
+          pos.array[i * 3] = (dripRand() - 0.5) * 70;
+          pos.array[i * 3 + 2] = -10 - dripRand() * 30;
+        }
+      }
+      pos.needsUpdate = true;
+      // Drift the mist slowly
+      mist.position.x = Math.sin(now * 0.08) * 3;
+      mist.position.z = Math.cos(now * 0.06) * 2;
+      mistMat.opacity = 0.1 + Math.sin(now * 0.15) * 0.03;
     },
   };
 }

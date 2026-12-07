@@ -518,4 +518,23 @@ export class AudioSystem {
       o.stop(t + beatLen);
     }
   }
+  // Cave drip: a single water drop hitting an underground pool — short
+  // high-to-low pitch sweep with a tiny splash tail.
+  caveDrip(at = this.ctx.currentTime) {
+    if (!this.ctx) return;
+    // Water drop: quick pitch sweep down
+    const o = this.ctx.createOscillator();
+    const g = this.ctx.createGain();
+    o.type = "sine";
+    o.frequency.setValueAtTime(1800 + Math.random() * 600, at);
+    o.frequency.exponentialRampToValueAtTime(400, at + 0.08);
+    g.gain.setValueAtTime(0.015, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.12);
+    o.connect(g);
+    g.connect(this.master);
+    o.start(at);
+    o.stop(at + 0.15);
+    // Splash tail: brief noise burst
+    this.sweep(0.06, 3000, 800, 0.008, "bandpass", 3, at + 0.04);
+  }
 }

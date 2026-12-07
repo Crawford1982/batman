@@ -679,5 +679,13 @@ export class CaveLevel {
     }
     this.screenLight.intensity = 62 + Math.sin(now * 3.1) * 6;
     this.set.update(now, this.phase === "play" && this.stage !== "identify" ? wallDt * 4 : 0);
+    // Cave drip sounds: random drops echoing in the underground cavern
+    if (this.phase === "play" && this.audio?.caveDrip) {
+      this.dripTimer = (this.dripTimer || 0) - wallDt;
+      if (this.dripTimer <= 0) {
+        this.audio.caveDrip();
+        this.dripTimer = 1.5 + Math.random() * 3; // Random interval 1.5-4.5s
+      }
+    }
   }
 }
