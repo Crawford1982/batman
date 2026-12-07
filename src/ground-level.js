@@ -1216,8 +1216,17 @@ export class GroundLevel {
         }
       }
       this.art.rotation.z = this.car.steer * Math.min(Math.abs(this.car.speed) / 45, 1) * 0.035;
-      this.art.position.y =
-        -0.58 + Math.sin(this.time * 30) * Math.min(Math.abs(this.car.speed) / 2000, 0.025);
+      // Body roll on turns — the 1989 Batmobile is heavy and leans into corners
+      this.bodyRoll = (this.bodyRoll || 0) + (
+        -this.car.steer * Math.min(Math.abs(this.car.speed) / 50, 1) * 0.04 - this.bodyRoll
+      ) * (1 - Math.exp(-dt * 4));
+      this.art.rotation.z += this.bodyRoll;
+      // Suspension compression under braking, rebound on accel
+      this.suspension = (this.suspension || 0) + (
+        (input.brake * 0.06 - input.accel * 0.03) - this.suspension
+      ) * (1 - Math.exp(-dt * 6));
+      this.art.position.y = -0.58 + this.suspension +
+        Math.sin(this.time * 30) * Math.min(Math.abs(this.car.speed) / 2000, 0.025);
       this.wheelSpin = (this.wheelSpin || 0) + (this.car.speed * dt) / 0.6;
       for (const w of this.wheels) w.mesh.rotation.x = w.rotation + this.wheelSpin;
       this.cameraRig.update(dt, this.car, input.boost, this.reducedMotion.matches);
