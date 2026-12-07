@@ -405,9 +405,8 @@ function shoot(missile = false) {
     const m = new T.Mesh(shotGeo, missile ? missileMat : shotMat);
     m.scale.set(missile ? 1.5 : 0.65, missile ? 1.5 : 0.65, missile ? 5 : 9);
     m.quaternion.copy(flight.quaternion);
-    m.position
-      .copy(flight.position)
-      .add(new T.Vector3(side * 3.2, 0, -7).applyQuaternion(flight.quaternion));
+    const offset = new T.Vector3(side * 3.2, 0, -7).applyQuaternion(flight.quaternion);
+    m.position.copy(flight.position).add(offset);
     const dir = flight.forward.clone();
     if (aimed) dir.subVectors(aimed.mesh.position, m.position).normalize();
     scene.add(m);
@@ -419,6 +418,35 @@ function shoot(missile = false) {
       missile,
       target: aimed,
     });
+    // Muzzle flash: bright particles at the cannon/missile mount
+    const flashPos = flight.position.clone().add(offset);
+    if (missile) {
+      // Missile launch: white smoke puff
+      for (let i = 0; i < 8; i++) {
+        spawnParticle(
+          flashPos.x, flashPos.y, flashPos.z,
+          (Math.random() - 0.5) * 20,
+          (Math.random() - 0.5) * 20,
+          (Math.random() - 0.5) * 20,
+          0.3 + Math.random() * 0.3,
+          0.7, 0.75, 0.8,
+          1.5 + Math.random(),
+        );
+      }
+    } else {
+      // Cannon muzzle flash: bright orange-yellow burst
+      for (let i = 0; i < 4; i++) {
+        spawnParticle(
+          flashPos.x, flashPos.y, flashPos.z,
+          (Math.random() - 0.5) * 15,
+          (Math.random() - 0.5) * 15,
+          (Math.random() - 0.5) * 15,
+          0.08 + Math.random() * 0.06,
+          1, 0.85, 0.4,
+          2 + Math.random() * 2,
+        );
+      }
+    }
   }
 }
 function remove(arr, i) {
