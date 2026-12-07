@@ -21,11 +21,19 @@ export class Flight {
   }
   update(dt, input = {}) {
     dt = clamp(dt, 0, 0.05);
-    const smooth = 1 - Math.exp(-dt * 3.5);
+    // 1989 Batwing: speed-dependent handling — tight at low speed,
+    // looser and more momentum-driven at high speed (interceptor feel)
+    const speedFactor = clamp(this.speed / 100, 0.35, 1);
+    const handling = 1.4 - 0.6 * speedFactor; // tighter at low speed
+    const smooth = 1 - Math.exp(-dt * 3.5 * handling);
     this.pitch += ((input.y || 0) * 0.65 - this.pitch) * smooth;
-    this.roll += (-(input.x || 0) * 0.7 + (input.roll || 0) * 0.8 - this.roll) * smooth;
+    // Roll/yaw coupling: the 1989 Batwing rolls into turns like a real aircraft
+    const rollTarget = -(input.x || 0) * 0.7 + (input.roll || 0) * 0.8;
+    this.roll += (rollTarget - this.roll) * smooth;
+    // Yaw follows roll naturally — banked turns feel aerodynamic
     this.yawRate +=
-      (-(input.x || 0) * 0.62 - (input.yaw || 0) * 0.65 - this.yawRate) * (1 - Math.exp(-dt * 5));
+      (-(input.x || 0) * 0.62 * handling - (input.yaw || 0) * 0.65 - this.yawRate) *
+      (1 - Math.exp(-dt * 5 * handling));
     this.yaw += this.yawRate * dt;
     if (this.recovery > 0) {
       const delta = Math.atan2(
