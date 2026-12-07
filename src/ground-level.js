@@ -246,6 +246,28 @@ export class GroundLevel {
     this.look = new T.Vector3();
     this.cameraRig = new GroundCamera();
     this.reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
+    // Speed lines: rain streaks that appear at high speed on wet Gotham streets
+    const speedLineGeo = new T.BufferGeometry();
+    const speedLinePositions = new Float32Array(60 * 3); // 60 lines
+    const speedLineOpacities = new Float32Array(60);
+    for (let i = 0; i < 60; i++) {
+      speedLinePositions[i * 3] = (Math.random() - 0.5) * 30;
+      speedLinePositions[i * 3 + 1] = Math.random() * 8;
+      speedLinePositions[i * 3 + 2] = (Math.random() - 0.5) * 40;
+      speedLineOpacities[i] = Math.random();
+    }
+    speedLineGeo.setAttribute("position", new T.BufferAttribute(speedLinePositions, 3));
+    const speedLineMat = new T.PointsMaterial({
+      color: 0xb8c4d0,
+      size: 0.15,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      blending: T.AdditiveBlending,
+    });
+    this.speedLines = new T.Points(speedLineGeo, speedLineMat);
+    this.speedLines.userData.positions = speedLinePositions;
+    this.group.add(this.speedLines);
   }
   makeStreets() {
     const points = [{ x: 0, z: 450 }, ...DRIVE_ROUTE],
@@ -1124,6 +1146,16 @@ export class GroundLevel {
               .add(this.car.position);
             this.effects.puff(p);
           }
+          // Speed lines on wet roads — rain streaks past the windshield at speed
+          if (Math.abs(this.car.speed) > 30 && this.speedLines) {
+            const intensity = (Math.abs(this.car.speed) - 30) / 40;
+            this.speedLines.material.opacity = 0.03 + intensity * 0.06;
+            this.speedLines.position.copy(this.car.position);
+            this.speedLines.position.y += 2;
+            this.speedLines.rotation.y = this.car.yaw;
+          }
+        } else if (this.speedLines) {
+          this.speedLines.material.opacity *= 0.9;
         }
       }
       this.mines.forEach((m) => {
@@ -1159,7 +1191,20 @@ export class GroundLevel {
       }
       this.vehicle.position.copy(this.car.position);
       this.vehicle.rotation.y = this.car.yaw;
-      // Headlight beams: point forward, intensify with speed
+      // Speed lines: rain streaks that intensify with speed
+      if (this.speedLines) {
+        const speed = Math.abs(this.car.speed);
+        const positions = this.speedLines.userData.positions;
+        for (let i = 0; i < 60; i++) {
+          positions[i * 3 + 2] += speed * dt * 0.5; // Move toward camera
+          if (positions[i * 3 + 2] > 20) {
+            positions[i * 3 + 2] = -20;
+            positions[i * 3] = (Math.random() - 0.5) * 30;
+            positions[i * 3 + 1] = Math.random() * 8;
+          }
+        }
+        this.speedLines.geometry.attributes.position.needsUpdate = true;
+      }
       if (this.headlightBeams) {
         const beamIntensity = 0.04 + Math.min(Math.abs(this.car.speed) / 200, 0.06);
         for (const beam of this.headlightBeams) {
