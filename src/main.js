@@ -285,6 +285,37 @@ const particlePoints = new T.Points(particleGeo, particleShaderMat);
 particlePoints.frustumCulled = false;
 scene.add(particlePoints);
 
+// Shockwave rings: expanding torus effect on each explosion
+const MAX_SHOCKWAVES = 8;
+const shockwaves = [];
+const shockwaveGeo = new T.RingGeometry(0.5, 1.2, 32);
+const shockwaveMat = new T.MeshBasicMaterial({
+  color: 0xffcc66,
+  transparent: true,
+  opacity: 0,
+  side: T.DoubleSide,
+  depthWrite: false,
+  blending: T.AdditiveBlending,
+});
+for (let i = 0; i < MAX_SHOCKWAVES; i++) {
+  const ring = new T.Mesh(shockwaveGeo, shockwaveMat.clone());
+  ring.visible = false;
+  scene.add(ring);
+  shockwaves.push({ mesh: ring, life: 0, maxLife: 0.6 });
+}
+
+function spawnShockwave(pos) {
+  // Find an inactive shockwave
+  const sw = shockwaves.find((s) => s.life <= 0);
+  if (!sw) return;
+  sw.mesh.position.copy(pos);
+  sw.mesh.scale.set(0.5, 0.5, 0.5);
+  sw.mesh.material.opacity = 0.5;
+  sw.mesh.visible = true;
+  sw.life = 0.6;
+  sw.maxLife = 0.6;
+}
+
 function spawnParticle(x, y, z, vx, vy, vz, life, r, g, b, size) {
   if (particlePool.length >= MAX_PARTICLES) {
     // Recycle oldest
@@ -295,6 +326,7 @@ function spawnParticle(x, y, z, vx, vy, vz, life, r, g, b, size) {
 
 function burst(pos, color = 0xffac58) {
   audio.explosion();
+  spawnShockwave(pos);
   const count = low ? 14 : 30;
   const cr = ((color >> 16) & 0xff) / 255;
   const cg = ((color >> 8) & 0xff) / 255;
@@ -1029,6 +1061,20 @@ function update(dt, wallDt = dt) {
     particleGeo.attributes.opacity.needsUpdate = true;
     particleGeo.attributes.color.needsUpdate = true;
     particleGeo.setDrawRange(0, Math.max(particlePool.length, 1));
+    // Update shockwave rings
+    for (const sw of shockwaves) {
+      if (sw.life <= 0) {
+        sw.mesh.visible = false;
+        continue;
+      }
+      sw.life -= dt;
+      const progress = 1 - sw.life / sw.maxLife;
+      const scale = 0.5 + progress * 12;
+      sw.mesh.scale.set(scale, scale, scale);
+      sw.mesh.material.opacity = 0.5 * (1 - progress);
+      // Face the camera
+      sw.mesh.quaternion.copy(camera.quaternion);
+    }
   }
   audio.update(flight.speed, mode === "play");
 }
