@@ -22,6 +22,11 @@ function fixture() {
   a.turbineHarmonicGain = { gain: param() };
   a.turbineSub = { frequency: param() };
   a.turbineSubGain = { gain: param() };
+  // Batmobile turbine whine and rumble
+  a.turbineWhine = { frequency: param() };
+  a.turbineWhineGain = { gain: param() };
+  a.turbineRumble = { frequency: param() };
+  a.turbineRumbleGain = { gain: param() };
   a.tones = [];
   a.tone = (...args) => a.tones.push(args);
   a.air = () => {};

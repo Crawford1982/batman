@@ -76,6 +76,25 @@ export class AudioSystem {
       filter.connect(this.engGain);
       this.engGain.connect(this.master);
       this.engine.start();
+      // 1989 Batmobile turbine: high-pitched whine layered over the low rumble
+      // The Batmobile's jet turbine has a distinctive scream at high RPM
+      this.turbineWhine = this.ctx.createOscillator();
+      this.turbineWhine.type = "sine";
+      this.turbineWhine.frequency.value = 220;
+      this.turbineWhineGain = this.ctx.createGain();
+      this.turbineWhineGain.gain.value = 0;
+      this.turbineWhine.connect(this.turbineWhineGain);
+      this.turbineWhineGain.connect(this.master);
+      this.turbineWhine.start();
+      // Compressor rumble: the turbine's low-frequency vibration
+      this.turbineRumble = this.ctx.createOscillator();
+      this.turbineRumble.type = "sine";
+      this.turbineRumble.frequency.value = 28;
+      this.turbineRumbleGain = this.ctx.createGain();
+      this.turbineRumbleGain.gain.value = 0;
+      this.turbineRumble.connect(this.turbineRumbleGain);
+      this.turbineRumbleGain.connect(this.master);
+      this.turbineRumble.start();
       this.next = this.ctx.currentTime;
     }
     this.ctx.resume();
@@ -237,6 +256,26 @@ export class AudioSystem {
       this.ctx.currentTime,
       0.3,
     );
+    // Batmobile turbine whine: pitches with speed, audible above 20
+    if (this.turbineWhine) {
+      this.turbineWhine.frequency.setTargetAtTime(
+        180 + speed * 3.5, this.ctx.currentTime, 0.2
+      );
+      this.turbineWhineGain.gain.setTargetAtTime(
+        this.driving && playing ? Math.max(0, (speed - 15) / 100) * 0.015 : 0,
+        this.ctx.currentTime, 0.3
+      );
+    }
+    // Turbine rumble: low-frequency vibration, always present when driving
+    if (this.turbineRumble) {
+      this.turbineRumble.frequency.setTargetAtTime(
+        25 + speed * 0.3, this.ctx.currentTime, 0.2
+      );
+      this.turbineRumbleGain.gain.setTargetAtTime(
+        this.driving && playing ? 0.02 : 0,
+        this.ctx.currentTime, 0.3
+      );
+    }
     const now = this.ctx.currentTime;
     if (this.driving && playing && now >= (this.nextDrive || 0)) {
       // Original 96 BPM minor ostinato: no downloaded music or additional payload.
