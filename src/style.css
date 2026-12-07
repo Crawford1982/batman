@@ -289,6 +289,16 @@ footer i {
     rgba(0,0,0,0.03) 4px
   );
 }
+/* Damage flash: red vignette when the Batwing takes a hit */
+#hud::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at center, transparent 40%, rgba(180, 20, 10, 0.4) 100%);
+  opacity: var(--damage-flash, 0);
+  transition: opacity 0.05s;
+  pointer-events: none;
+}
 #hud header {
   display: flex;
   justify-content: space-between;

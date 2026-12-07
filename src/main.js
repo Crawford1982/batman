@@ -114,7 +114,11 @@ let ready = false,
   fps = 60,
   launchTime = LAUNCH_REVEAL,
   low = matchMedia("(pointer:coarse)").matches || detectHardware().lite,
-  gamepadPause = false;
+  gamepadPause = false,
+  // Damage feedback: screen flash and camera shake when hit
+  damageFlash = 0,
+  shakeIntensity = 0,
+  shakeDecay = 4;
 const keys = {},
   mouse = { x: 0, y: 0, active: false, fire: false },
   touch = { x: 0, y: 0, fire: false, boost: false, up: false, down: false },
@@ -414,6 +418,9 @@ function remove(arr, i) {
 function damage(n) {
   if (flight.damage(n)) {
     feedback.hit(n, "batwing");
+    // Screen flash and camera shake on damage
+    damageFlash = 0.4;
+    shakeIntensity = n * 0.8;
     if (flight.health <= 0) finish(false);
   }
 }
@@ -982,11 +989,22 @@ function update(dt, wallDt = dt) {
       camBase.lerp(camOffset, 1 - Math.exp(-dt * 5));
       camera.position.copy(camBase);
     }
+    // Camera shake from damage — decays over time
+    if (shakeIntensity > 0.01) {
+      camera.position.x += (Math.random() - 0.5) * shakeIntensity;
+      camera.position.y += (Math.random() - 0.5) * shakeIntensity * 0.6;
+      shakeIntensity *= Math.exp(-shakeDecay * dt);
+    }
     look.copy(flight.position).addScaledVector(flight.forward, 70);
     camera.up.set(-Math.sin(flight.roll * 0.12), 1, 0);
     camera.lookAt(look);
     camera.fov += (58 + (controls.boost ? 9 : 0) - camera.fov) * dt * 2;
     camera.updateProjectionMatrix();
+    // Damage flash decay
+    if (damageFlash > 0) {
+      damageFlash = Math.max(0, damageFlash - dt * 2);
+      $("hud").style.setProperty("--damage-flash", damageFlash.toFixed(2));
+    }
     const left = Math.max(0, Math.ceil(FLIGHT_DURATION - elapsed));
     $("timer").textContent =
       `${String(Math.floor(left / 60)).padStart(2, "0")}:${String(left % 60).padStart(2, "0")}`;
