@@ -1,8 +1,19 @@
 @import url("https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700&display=swap");
 :root {
   font-family: Manrope, Arial, sans-serif;
-  color: #edf2f5;
-  background: #050b17;
+  /* 1989 Gotham palette: brass, dark stone, amber, cold steel */
+  --brass: #c3a361;
+  --brass-light: #e4c786;
+  --brass-dark: #8a7240;
+  --stone: #1a1e24;
+  --stone-light: #2a3040;
+  --steel: #6a8090;
+  --amber: #d4a050;
+  --amber-glow: #ffd286;
+  --cold: #8899aa;
+  --bg: #030508;
+  color: #d8dce0;
+  background: var(--bg);
   font-synthesis: none;
 }
 * {
@@ -65,7 +76,9 @@ select:focus-visible {
   position: absolute;
   inset: 0;
   padding: 36px 4.5%;
-  background: linear-gradient(90deg, #030913dc 0%, #03091380 33%, transparent 64%);
+  /* 1989 Gotham: near-black with a subtle brass edge on the left */
+  background: linear-gradient(90deg, #020408e6 0%, #020408a0 33%, transparent 64%);
+  border-left: 2px solid var(--brass-dark);
 }
 .eyebrow {
   font-size: 12px;
@@ -113,26 +126,30 @@ select:focus-visible {
 .subtitle {
   letter-spacing: clamp(5px, 0.8vw, 12px);
   font-size: 14px;
-  color: #a7bbc9;
+  color: var(--cold);
 }
 .intro {
   font-size: 14px;
   line-height: 1.9;
-  color: #9badbb;
+  color: #8a9aaa;
   margin: 30px 0 26px;
 }
 button {
-  border: 1px solid #c3a361;
-  background: #c3a361;
-  color: #10151d;
+  border: 1px solid var(--brass);
+  background: linear-gradient(180deg, var(--brass) 0%, var(--brass-dark) 100%);
+  color: #0a0c10;
   padding: 16px 25px;
   font-size: 12px;
   font-weight: 700;
   letter-spacing: 2px;
-  transition: background 0.2s;
+  transition: all 0.2s;
+  text-transform: uppercase;
+  /* Art deco corner detail */
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.15), 0 2px 8px rgba(0,0,0,0.4);
 }
 button:hover {
-  background: #e4c786;
+  background: linear-gradient(180deg, var(--brass-light) 0%, var(--brass) 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,0.25), 0 2px 12px rgba(195,163,97,0.3);
 }
 button:disabled {
   opacity: 0.5;
@@ -217,8 +234,10 @@ footer i {
 .panel {
   width: min(720px, 92vw);
   padding: 40px;
-  background: #0a1420ed;
-  border: 1px solid #54708450;
+  /* 1989 Wayne Enterprises: dark stone with brass edge */
+  background: #0a0c10ed;
+  border: 1px solid var(--brass-dark);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.6), inset 0 1px 0 rgba(195,163,97,0.1);
   max-height: 94dvh;
   overflow: auto;
 }
@@ -261,6 +280,14 @@ footer i {
   inset: 0;
   pointer-events: none;
   padding: 25px 32px;
+  /* Wayne Aerospace tactical display: subtle scanline overlay */
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.03) 2px,
+    rgba(0,0,0,0.03) 4px
+  );
 }
 #hud header {
   display: flex;
@@ -326,29 +353,38 @@ small {
   width: 42px;
   height: 42px;
   transform: translate(-50%, -50%);
-  border: 1px solid #adc8d180;
-  border-radius: 50%;
+  /* 1989 Wayne Aerospace: angular brackets, not a circle */
+  border: none;
+  border-radius: 0;
 }
 #crosshair:after,
 #crosshair:before {
   content: "";
   position: absolute;
-  background: #d3e9ed;
+  background: var(--cold);
   left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
 }
 #crosshair:before {
-  width: 8px;
+  width: 12px;
   height: 1px;
+  box-shadow: -18px 0 0 var(--cold), 18px 0 0 var(--cold);
 }
 #crosshair:after {
-  height: 8px;
+  height: 12px;
   width: 1px;
+  box-shadow: 0 -18px 0 var(--cold), 0 18px 0 var(--cold);
 }
 #crosshair.lock {
-  border-color: #ff957c;
-  box-shadow: 0 0 15px #ff654933;
+  border-color: var(--amber);
+  box-shadow: 0 0 15px rgba(212,160,80,0.3);
+}
+#crosshair.lock:before,
+#crosshair.lock:after {
+  background: var(--amber-glow);
+  box-shadow: -18px 0 0 var(--amber-glow), 18px 0 0 var(--amber-glow),
+              0 -18px 0 var(--amber-glow), 0 18px 0 var(--amber-glow);
 }
 #target-label {
   position: absolute;
@@ -378,14 +414,17 @@ small {
 }
 .track {
   height: 4px;
-  background: #63809540;
+  background: #1a2030a0;
   margin: 12px 0;
+  border: 1px solid var(--brass-dark);
+  border-radius: 1px;
 }
 #health {
   height: 100%;
   width: 100%;
-  background: #a4cfce;
+  background: linear-gradient(90deg, var(--brass-dark), var(--amber));
   transition: width 0.3s;
+  box-shadow: 0 0 6px rgba(212,160,80,0.3);
 }
 .armor p {
   font-size: 8px;
@@ -397,13 +436,13 @@ small {
   gap: 25px;
   font-size: 9px;
   letter-spacing: 2px;
-  color: #9fb4c1;
+  color: var(--cold);
 }
 .telemetry b {
   font:
     32px "Barlow Condensed",
     sans-serif;
-  color: #d3e1e8;
+  color: var(--amber-glow);
 }
 .score {
   text-align: right;
@@ -425,16 +464,19 @@ small {
   bottom: 160px;
   width: 140px;
   height: 140px;
-  border: 1px solid #94b7c840;
+  border: 1px solid var(--brass-dark);
   border-radius: 50%;
-  background: radial-gradient(circle, #122a3650, #03101a90);
+  /* Wayne Aerospace radar: dark centre with amber sweep */
+  background: radial-gradient(circle, #0a1018a0, #020408d0);
   overflow: hidden;
+  box-shadow: 0 0 12px rgba(195,163,97,0.15), inset 0 0 20px rgba(0,0,0,0.5);
 }
 #radar:before,
 #radar:after {
   content: "";
   position: absolute;
-  background: #adc9d220;
+  background: var(--brass-dark);
+  opacity: 0.4;
 }
 #radar:before {
   left: 50%;
