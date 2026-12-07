@@ -1194,6 +1194,8 @@ export class GroundLevel {
         this.sectionDamaged = true;
         this.effects.emit(this.car.position, 35);
         this.feedback.hit(oldHealth - this.car.health, "batmobile");
+        // Camera shake on damage
+        this.damageShake = (this.damageShake || 0) + (oldHealth - this.car.health) * 0.15;
       }
       if (this.car.health <= 0 || this.car.elapsed >= 300) {
         this.finish(false);
@@ -1241,6 +1243,12 @@ export class GroundLevel {
       for (const w of this.wheels) w.mesh.rotation.x = w.rotation + this.wheelSpin;
       this.cameraRig.update(dt, this.car, input.boost, this.reducedMotion.matches);
       this.camera.position.copy(this.cameraRig.eye);
+      // Camera shake from damage — decays over time
+      if (this.damageShake > 0.01) {
+        this.camera.position.x += (Math.random() - 0.5) * this.damageShake;
+        this.camera.position.y += (Math.random() - 0.5) * this.damageShake * 0.4;
+        this.damageShake *= Math.exp(-5 * dt);
+      }
       this.look.copy(this.cameraRig.look);
       this.camera.up.set(0, 1, 0);
       this.camera.lookAt(this.look);
