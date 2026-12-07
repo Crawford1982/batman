@@ -18,6 +18,10 @@ function fixture() {
   a.turbine = { frequency: param() };
   a.turbineFilter = { frequency: param() };
   a.turbineGain = { gain: param() };
+  a.turbineHarmonic = { frequency: param() };
+  a.turbineHarmonicGain = { gain: param() };
+  a.turbineSub = { frequency: param() };
+  a.turbineSubGain = { gain: param() };
   a.tones = [];
   a.tone = (...args) => a.tones.push(args);
   a.air = () => {};

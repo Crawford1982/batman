@@ -41,6 +41,21 @@ export class AudioSystem {
       this.turbineFilter.connect(this.turbineGain);
       this.turbineGain.connect(this.master);
       this.turbine.start();
+      // 1989 Batwing turbine: layered harmonics for that distinctive whine
+      this.turbineHarmonic = this.ctx.createOscillator();
+      this.turbineHarmonic.type = "sine";
+      this.turbineHarmonicGain = this.ctx.createGain();
+      this.turbineHarmonicGain.gain.value = 0;
+      this.turbineHarmonic.connect(this.turbineHarmonicGain);
+      this.turbineHarmonicGain.connect(this.master);
+      this.turbineHarmonic.start();
+      this.turbineSub = this.ctx.createOscillator();
+      this.turbineSub.type = "sine";
+      this.turbineSubGain = this.ctx.createGain();
+      this.turbineSubGain.gain.value = 0;
+      this.turbineSub.connect(this.turbineSubGain);
+      this.turbineSubGain.connect(this.master);
+      this.turbineSub.start();
       this.airBuffer = this.ctx.createBuffer(
         1,
         Math.ceil(this.ctx.sampleRate * 0.25),
@@ -275,6 +290,11 @@ export class AudioSystem {
     this.turbine.frequency.setTargetAtTime(target.frequency, now, 0.25);
     this.turbineFilter.frequency.setTargetAtTime(target.cutoff, now, 0.3);
     this.turbineGain.gain.setTargetAtTime(driving ? 0.012 : 0, now, 0.1);
+    // Layered turbine harmonics: sine at 2x for the whine, sub-bass at 0.5x
+    this.turbineHarmonic.frequency.setTargetAtTime(target.frequency * 2, now, 0.25);
+    this.turbineHarmonicGain.gain.setTargetAtTime(driving ? 0.008 : 0, now, 0.1);
+    this.turbineSub.frequency.setTargetAtTime(target.frequency * 0.5, now, 0.25);
+    this.turbineSubGain.gain.setTargetAtTime(driving ? 0.015 : 0, now, 0.1);
     this.melody.gain.setTargetAtTime(state === "critical" ? 0 : 1, now, 0.3);
     if (driving && boost && !this.wasBoosting) this.air(0.035, 0.65, 1700);
     if (state !== "normal" && second !== this.lastClockSecond && second > 0)
