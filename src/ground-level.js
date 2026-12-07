@@ -1146,6 +1146,16 @@ export class GroundLevel {
               .add(this.car.position);
             this.effects.puff(p);
           }
+          // Tire smoke when drifting or braking hard — the 1989 Batmobile kicks up
+          // white smoke from its rear tires under lateral load
+          if (input.drift && Math.abs(this.car.steer) > 0.3) {
+            for (const side of [-1, 1]) {
+              const p = new T.Vector3(side * 1.8, 0.15, 3.2)
+                .applyAxisAngle(new T.Vector3(0, 1, 0), this.car.yaw)
+                .add(this.car.position);
+              this.effects.puff(p);
+            }
+          }
           // Speed lines on wet roads — rain streaks past the windshield at speed
           if (Math.abs(this.car.speed) > 30 && this.speedLines) {
             const intensity = (Math.abs(this.car.speed) - 30) / 40;
