@@ -80,6 +80,26 @@
   background: #d6bb85;
   box-shadow: 0 0 10px #d6bb8560;
 }
+/* CRT scanline overlay on the briefing — 1989 Wayne Aerospace transmission */
+#briefing::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0, 0, 0, 0.08) 2px,
+    rgba(0, 0, 0, 0.08) 4px
+  );
+  pointer-events: none;
+  z-index: 1;
+  animation: crt-flicker 0.15s infinite;
+}
+@keyframes crt-flicker {
+  0%, 100% { opacity: 0.92; }
+  50% { opacity: 0.96; }
+}
 @keyframes film-in {
   from {
     opacity: 0;
