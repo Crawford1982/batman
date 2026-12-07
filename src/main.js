@@ -222,6 +222,17 @@ const flame = new T.Mesh(new T.ConeGeometry(0.55, 4, 12), flameMat);
 flame.rotation.x = Math.PI / 2;
 flame.position.set(0, -0.15, 6);
 player.add(flame);
+// Second exhaust flame for the 1989 Batwing's twin turbine look
+const flame2Mat = new T.MeshBasicMaterial({
+  color: 0xff8844,
+  transparent: true,
+  opacity: 0.5,
+  depthWrite: false,
+});
+const flame2 = new T.Mesh(new T.ConeGeometry(0.35, 2.5, 8), flame2Mat);
+flame2.rotation.x = Math.PI / 2;
+flame2.position.set(0, -0.1, 5.5);
+player.add(flame2);
 
 // Pooled particle system: a single Points object with a ring buffer,
 // replacing the per-explosion Mesh+Material allocation that caused
@@ -860,8 +871,13 @@ function update(dt, wallDt = dt) {
     player.position.copy(flight.position);
     player.quaternion.copy(flight.quaternion);
     modelPivot.rotation.set(0, 0, 0);
-    flame.scale.y = (controls.boost ? 2 : 1) * (1 + Math.random() * 0.3);
+    flame.scale.y = (controls.boost ? 2.5 : 1) * (1 + Math.random() * 0.3);
+    flame.scale.x = 1 + Math.random() * 0.15;
     flame.visible = true;
+    // Twin turbine flame: orange inner core pulses with speed
+    flame2.scale.y = (controls.boost ? 1.8 : 0.8) * (1 + Math.random() * 0.4);
+    flame2.material.opacity = controls.boost ? 0.7 : 0.3 + flight.speed / 200;
+    flame2.visible = true;
     target = null;
     let best = 0.91;
     for (const e of [...enemies, ...mission.remaining]) {
