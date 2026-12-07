@@ -200,6 +200,53 @@ input {
   color: #6a8597;
   margin-top: 16px;
 }
+/* Wayne Aerospace loading screen: system check sequence */
+.loading-systems {
+  font-size: 10px;
+  letter-spacing: 2px;
+}
+.loading-line {
+  display: flex;
+  justify-content: space-between;
+  color: #8ca0b0;
+  padding: 3px 0;
+}
+.loading-line span:first-child {
+  color: #c7ab6b;
+}
+.loading-bar {
+  height: 2px;
+  background: #71869730;
+  margin: 8px 0;
+  overflow: hidden;
+}
+.loading-bar i {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #c7ab6b, #dbc18b);
+  transition: width 0.3s;
+}
+.loading-steps {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  margin-top: 8px;
+}
+.loading-steps div {
+  padding: 4px 8px;
+  color: #4a5a6a;
+  border-left: 2px solid #71869730;
+  transition: all 0.3s;
+}
+.loading-steps div.active {
+  color: #c7ab6b;
+  border-left-color: #c7ab6b;
+}
+.loading-steps div.done {
+  color: #6a8597;
+  border-left-color: #6a8597;
+}
 footer {
   position: absolute;
   bottom: 28px;

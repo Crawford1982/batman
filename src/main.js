@@ -145,6 +145,9 @@ $("quality").onchange = quality;
 quality();
 if (!initializationFailed) {
   $("loading").textContent = modelProgress(0, 0);
+  // Mark first loading step as active
+  const stepModels = $("step-models");
+  if (stepModels) stepModels.classList.add("active");
   
   // Timeout to detect stuck loading
   const loadTimeout = setTimeout(() => {
@@ -195,6 +198,11 @@ if (!initializationFailed) {
           }
         }
       });
+      // Mark models step as done
+      const stepModels = $("step-models");
+      if (stepModels) { stepModels.classList.remove("active"); stepModels.classList.add("done"); }
+      const stepCity = $("step-city");
+      if (stepCity) stepCity.classList.add("active");
       ready = true;
       $("start").disabled = false;
       $("start").textContent = "BEGIN OPERATION  →";
