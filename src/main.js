@@ -144,7 +144,6 @@ function quality() {
 $("quality").onchange = quality;
 quality();
 if (!initializationFailed) {
-  $("loading").textContent = modelProgress(0, 0);
   // Mark first loading step as active
   const stepModels = $("step-models");
   if (stepModels) stepModels.classList.add("active");
@@ -209,7 +208,10 @@ if (!initializationFailed) {
       $("loading").hidden = true;
     },
     (event) => {
-      $("loading").textContent = modelProgress(event.loaded, event.total);
+      const status = $("loading-status");
+      if (status) status.textContent = modelProgress(event.loaded, event.total);
+      const bar = $("loading-bar");
+      if (bar && event.total) bar.style.width = Math.round((event.loaded / event.total) * 100) + "%";
     },
     (e) => {
       clearTimeout(loadTimeout);
