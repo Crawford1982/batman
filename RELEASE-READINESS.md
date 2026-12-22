@@ -1,4 +1,4 @@
-# Public release assessment â€” 7 September 2026
+# Public release assessment — 7 September 2026
 
 Current verdict: a deployed development preview, not yet signed off as a finished release. GitHub Pages and Namecheap DNS are configured; HTTPS certificate issuance is pending.
 
