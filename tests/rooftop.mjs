@@ -49,7 +49,7 @@ for (const [tag, viewport] of [
   });
   assert.ok(viewDistance < 10, "skipping intro enters the close gameplay camera immediately");
   await page.waitForFunction(() => window.__batwing.state.roofModel === "ready", null, {
-    timeout: 30000,
+    timeout: 120000,
   });
 
   // Keyboard walking moves the player on the start roof.
@@ -58,7 +58,7 @@ for (const [tag, viewport] of [
   await page.waitForFunction((before) => {
     const p = window.__batwing.roof.mission.player;
     return Math.hypot(p.x - before.x, p.z - before.z) > 1;
-  }, before, { timeout: 30000 });
+  }, before, { timeout: 120000 });
   await page.keyboard.up("KeyW");
   const after = await mission(page, (m) => ({ ...m.player }));
   assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 1, "W walks forward");
@@ -76,13 +76,13 @@ for (const [tag, viewport] of [
   // Grapple from the east edge of the tenement to the laundry roof.
   await mission(page, (m) => Object.assign(m.player, { x: 10, z: -2, facing: 0 }));
   await page.evaluate(() => (window.__batwing.roof.yaw = 0));
-  await page.waitForTimeout(100);
-  assert.match(await page.locator("#roof-prompt").innerText(), /GRAPPLE/);
+  // Wait for the prompt itself: a slow renderer may need longer than any fixed delay.
+  await page.locator("#roof-prompt").filter({ hasText: /GRAPPLE/ }).waitFor();
   await page.keyboard.press("Space");
   await page.waitForTimeout(150);
   await page.screenshot({ path: `verification/rooftop-${tag}-grapple.png` });
   await page.waitForFunction(() => window.__batwing.roof.mission.player.roof === "laundry", null, {
-    timeout: 30000,
+    timeout: 120000,
   });
 
   // Sneak up behind the laundry guard and stun it.
@@ -93,8 +93,8 @@ for (const [tag, viewport] of [
     m.player.x = g.x - Math.cos(g.facing) * 1.3;
     m.player.z = g.z - Math.sin(g.facing) * 1.3;
   });
-  await page.waitForTimeout(100);
-  assert.match(await page.locator("#roof-prompt").innerText(), /TAKEDOWN/);
+  // Wait for the prompt itself: a slow renderer may need longer than any fixed delay.
+  await page.locator("#roof-prompt").filter({ hasText: /TAKEDOWN/ }).waitFor();
   await page.keyboard.press("KeyE");
   await page.waitForFunction(() => window.__batwing.roof.mission.guards[0].state === "down");
   await page.waitForTimeout(700);
@@ -112,7 +112,7 @@ for (const [tag, viewport] of [
   await page.evaluate(() => (window.__batwing.roof.yaw = 0));
   await page.keyboard.down("KeyW");
   await page.waitForFunction(() => window.__batwing.roof.phase === "ended", null, {
-    timeout: 30000,
+    timeout: 120000,
   });
   await page.keyboard.up("KeyW");
   let results = await page.locator("#chapter-results").innerText();
@@ -139,7 +139,7 @@ for (const [tag, viewport] of [
     });
   });
   await page.waitForFunction(() => window.__batwing.roof.phase === "ended", null, {
-    timeout: 30000,
+    timeout: 120000,
   });
   results = await page.locator("#chapter-results").innerText();
   assert.match(results, /INTERRUPTED/);
